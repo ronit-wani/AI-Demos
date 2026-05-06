@@ -1,0 +1,135 @@
+
+############################Enter the programming language: java
+
+Generated Dockerfile:
+
+```dockerfile
+# Use the official OpenJDK 11 base image
+FROM openjdk:11-jdk-slim
+
+# Set the working directory in the container to /app
+WORKDIR /app
+
+# Download dependencies from Maven repository
+RUN mvn dependency:resolve -f pom.xml
+
+# Add source code and package application
+COPY src /app/src
+
+# Build the JAR file
+RUN mvn clean package -f pom.xml
+
+# Expose port 8080 for the web application
+EXPOSE 8080
+
+# Run the command to start the application when the container is launched
+CMD ["java", "-jar", "target/your-app.jar"]
+```
+
+
+
+############################Enter the programming language: java
+```dockerfile
+# Use an official Java 17 image for our base-image
+FROM maven:3.8-jdk-17 as build-env
+
+# Set working directory to /app
+WORKDIR /app
+
+# Copy the maven settings from the host system
+COPY ./maven-settings.xml /root/.m2/settings.xml
+
+# Copy the source code
+COPY . .
+
+# Install dependencies with Maven
+RUN mvn dependency:resolve -B
+
+# Build the Docker image using multi-stage builds
+RUN mvn package -Dmaven.test.skip=true
+
+# Set environment variables for our production image
+ENV JAVA_OPTS=-Xmx512m
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV PATH=$JAVA_HOME/bin:$PATH
+
+# Expose necessary ports
+EXPOSE 8080
+
+# Copy the built jar to a new layer
+FROM openjdk:17-jdk-alpine
+
+# Set working directory to /app
+WORKDIR /app
+
+# Copy the JAR file from the previous build stage
+COPY --from=build-env /app/target/*.jar .
+
+# Run the application on container start-up
+CMD ["java", "-jar", "your-app.jar"]
+```
+
+
+############################Enter the programming language: node.js
+
+Generated Dockerfile:
+
+```
+# Use official Node.js 14 image as the base
+FROM node:14
+
+# Set the working directory in the container to /app
+WORKDIR /app
+
+# Install app dependencies
+COPY package*.json ./
+RUN npm install --production
+
+# Copy source code into the working directory
+COPY . .
+
+# Expose port 3000 for the application
+EXPOSE 3000
+
+# Run the command to start the application when the container launches
+CMD ["node", "index.js"]
+```
+
+
+##########################Enter the programming language: java
+Generated Dockerfile:
+
+--------------------------------------------------------------------------------
+# Stage 1: Build stage
+FROM maven:3.9-eclipse-temurin-17-alpine AS build
+
+# Set the working directory
+WORKDIR /app
+
+# Copy the pom.xml and download dependencies (cached layer)
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copy the source code and build the application
+COPY src ./src
+RUN mvn package -DskipTests
+
+# Stage 2: Runtime stage
+FROM eclipse-temurin:17-jre-alpine
+
+# Set the working directory
+WORKDIR /app
+
+# Create a non-root user for security
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring:spring
+
+# Copy the compiled jar from the build stage
+COPY --from=build /app/target/*.jar app.jar
+
+# Expose the application port
+EXPOSE 8080
+
+# Run the application with optimized JVM settings for containers
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+--------------------------------------------------------------------------------
